@@ -1,53 +1,16 @@
-name: Construire l'APK
-
-on:
-  push:
-    branches: [main, master]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Installer les dépendances
-        run: npm install
-
-      - name: Créer le projet Android
-        run: npx cap add android
-
-      - name: Mettre l'icône du poulet
-        run: |
-          RES=android/app/src/main/res
-          rm -rf $RES/mipmap-anydpi-v26
-          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            mkdir -p $RES/mipmap-$d
-            cp www/icon-192.png $RES/mipmap-$d/ic_launcher.png
-            cp www/icon-192.png $RES/mipmap-$d/ic_launcher_round.png
-            cp www/icon-192.png $RES/mipmap-$d/ic_launcher_foreground.png
-          done
-
-      - name: Synchroniser les fichiers web
-        run: npx cap sync android
-
-      - name: Compiler l'APK
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Publier l'APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Fiche-Avicole-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+{
+"name": "Construire l'APK",
+"on": ["push", "workflow_dispatch"],
+"jobs": {"build": {"runs-on": "ubuntu-latest", "steps": [
+{"uses": "actions/checkout@v4"},
+{"uses": "actions/setup-node@v4", "with": {"node-version": 20}},
+{"uses": "actions/setup-java@v4", "with": {"distribution": "temurin", "java-version": 17}},
+{"name": "Preparer www", "run": "mkdir -p www && cp index.html manifest.json service-worker.js icon-192.png icon-512.png www/"},
+{"name": "Installer", "run": "npm install"},
+{"name": "Creer Android", "run": "npx cap add android"},
+{"name": "Icone", "run": "RES=android/app/src/main/res; rm -rf $RES/mipmap-anydpi-v26; for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p $RES/mipmap-$d; cp www/icon-192.png $RES/mipmap-$d/ic_launcher.png; cp www/icon-192.png $RES/mipmap-$d/ic_launcher_round.png; cp www/icon-192.png $RES/mipmap-$d/ic_launcher_foreground.png; done"},
+{"name": "Sync", "run": "npx cap sync android"},
+{"name": "Compiler", "run": "cd android && chmod +x gradlew && ./gradlew assembleDebug"},
+{"uses": "actions/upload-artifact@v4", "with": {"name": "Fiche-Avicole-APK", "path": "android/app/build/outputs/apk/debug/app-debug.apk"}}
+]}}
+}
