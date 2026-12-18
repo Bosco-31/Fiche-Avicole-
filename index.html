@@ -1903,7 +1903,7 @@ function clearAllVisits() { if (!confirm(`Effacer les ${allVisits.length} visite
 /* EXPORTS */
 function exportAllVisitsXLSX() { if (allVisits.length === 0) { toast('Aucune visite', 'warning'); return; } const allKeys = new Set(); allVisits.forEach(v => Object.keys(v).forEach(k => allKeys.add(k))); const headers = Array.from(allKeys); const rows = allVisits.map(v => { const row = {}; headers.forEach(h => row[h] = v[h] || ''); return row; }); const blob = buildXLSX([{ name: 'Visites', headers, rows }]); triggerDownload(blob, `Visites_${new Date().toISOString().slice(0, 10)}.xlsx`); toast(`📊 ${allVisits.length} visite(s) exportée(s)`, 'success'); }
 function exportCSV() { const data = collectData(); const headers = Object.keys(data); const esc = v => { v = (v === null || v === undefined) ? '' : String(v); return (v.includes(';') || v.includes('"') || v.includes('\n')) ? '"' + v.replace(/"/g, '""') + '"' : v; }; const csv = '\uFEFF' + headers.map(esc).join(';') + '\n' + headers.map(h => esc(data[h])).join(';') + '\n'; triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `Visite_${data['Eleveur'] || 'Ferme'}_${data['Date_Visite'] || ''}.csv`); }
-function triggerDownload(blob, fn) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = fn; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+function triggerDownload(blob, fn) { if (window.AndroidApp && window.AndroidApp.saveFile) { const r = new FileReader(); r.onloadend = () => { const b64 = String(r.result).split(',')[1] || ''; window.AndroidApp.saveFile(b64, fn, blob.type || 'application/octet-stream'); }; r.readAsDataURL(blob); return; } const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = fn; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 
 /* ============================================================
    FICHE PDF STRUCTURÉE
@@ -2030,7 +2030,7 @@ function printPDF() {
   _prevTitle = document.title;
   const safe = s => String(s || '').trim().replace(/[^\w\-À-ÿ]+/g, '_');
   document.title = `Fiche_Visite_${safe(d['Eleveur']) || 'Eleveur'}_${d['Date_Visite'] || ''}`;
-  window.print();
+  if (window.AndroidApp && window.AndroidApp.print) { window.AndroidApp.print(document.title); setTimeout(() => { if (_prevTitle !== null) { document.title = _prevTitle; _prevTitle = null; } }, 2000); } else { window.print(); }
 }
 window.addEventListener('afterprint', () => { if (_prevTitle !== null) { document.title = _prevTitle; _prevTitle = null; } });
 
